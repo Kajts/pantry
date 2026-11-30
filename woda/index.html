@@ -40,9 +40,15 @@ button{font:inherit;cursor:pointer;border:0}
 .set{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .set input{width:110px;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
 button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
-.wave{animation:w 4s linear infinite}
-@keyframes w{to{transform:translateX(-120px)}}
-@media (prefers-reduced-motion:reduce){.wave{animation:none}}
+@keyframes sl{to{transform:translateX(calc(var(--p) * -1px))}}
+@keyframes sr{from{transform:translateX(calc(var(--p) * -1px))}to{transform:translateX(0)}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}12%{opacity:1}85%{opacity:.8}100%{transform:translateY(-178px);opacity:0}}
+.bub{animation:rise var(--d) ease-in infinite;animation-delay:var(--l)}
+.own{display:flex;gap:10px;width:100%;margin-top:10px}
+.own[hidden]{display:none}
+.own input{flex:1;min-width:0;font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.own .add{padding:12px 20px;font-size:17px}
+@media (prefers-reduced-motion:reduce){.wave,.bub{animation:none}}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1e9ad6">
@@ -56,23 +62,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-
     <svg viewBox="0 0 200 250">
       <defs>
         <clipPath id="cp"><path d="M30 20h140l-14 205a14 14 0 0 1-14 13H58a14 14 0 0 1-14-13z"/></clipPath>
+        <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water2)"/><stop offset="1" style="stop-color:var(--water)"/></linearGradient>
+        <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water)"/><stop offset=".6" style="stop-color:#1583bd"/><stop offset="1" style="stop-color:#0f6a9c"/></linearGradient>
+        <linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#4cb8ea;stop-opacity:.9"/><stop offset=".35" style="stop-color:#1a8ac6;stop-opacity:.95"/><stop offset="1" style="stop-color:#0b5b86"/></linearGradient>
+        <linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       </defs>
       <g clip-path="url(#cp)">
         <rect width="200" height="250" fill="var(--card)"/>
-        <g id="lvl" style="transition:transform .7s cubic-bezier(.3,.8,.3,1)" transform="translate(0,238)">
-          <path class="wave" fill="var(--water2)" opacity=".7" d="M-120 6q30-14 60 0t60 0 60 0 60 0 60 0 60 0V260H-120z"/>
-          <path class="wave" style="animation-duration:6s" fill="var(--water)" d="M-120 10q30 12 60 0t60 0 60 0 60 0 60 0 60 0V260H-120z"/>
+        <g id="lvl" style="transition:transform .9s cubic-bezier(.25,.9,.3,1)" transform="translate(0,238)">
+          <path class="wave" style="--p:120;animation:sl 9s linear infinite" fill="url(#g1)" d="M-120 0 q30 -9 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 V260 H-120 z"/>
+          <path class="wave" style="--p:90;animation:sr 6s linear infinite" fill="url(#g2)" d="M-90 0 q22.5 -7 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V260 H-90 z"/>
+          <g fill="#fff" fill-opacity=".55"><circle class="bub" cx="70" cy="185" r="2.5" style="--d:5s;--l:0s"/><circle class="bub" cx="95" cy="185" r="1.6" style="--d:4s;--l:1.2s"/><circle class="bub" cx="120" cy="185" r="3" style="--d:6.5s;--l:2.5s"/><circle class="bub" cx="145" cy="185" r="2" style="--d:4.5s;--l:0.6s"/><circle class="bub" cx="105" cy="185" r="1.4" style="--d:3.6s;--l:3.1s"/><circle class="bub" cx="80" cy="185" r="1.8" style="--d:5.5s;--l:4s"/><circle class="bub" cx="135" cy="185" r="2.4" style="--d:7s;--l:1.8s"/></g>
+          <path class="wave" style="--p:60;animation:sl 4s linear infinite" fill="url(#g3)" d="M-60 0 q15 -4.5 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V260 H-60 z" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>
         </g>
+        <path d="M52 40h9l-5 165h-9z" fill="url(#sh)" opacity=".8"/>
+        <path d="M148 46h4l-3 120h-4z" fill="#fff" opacity=".22"/>
       </g>
+      <path d="M33 26h134" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
       <path d="M30 20h140l-14 205a14 14 0 0 1-14 13H58a14 14 0 0 1-14-13z" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
     </svg>
   </div>
   <p class="total"><span id="ml">0</span><small>ml</small></p>
   <p class="sub" id="sub"></p>
   <div class="row">
-    <button class="add" data-ml="150">+150<span>mała</span></button>
     <button class="add" data-ml="250">+250<span>szklanka</span></button>
     <button class="add" data-ml="500">+500<span>butelka</span></button>
+    <button class="add" id="own">+ ml<span>dowolna ilość</span></button>
+  </div>
+  <div class="own" id="ownbox" hidden>
+    <input id="ownv" type="number" inputmode="numeric" min="1" max="5000" placeholder="np. 330" aria-label="Ilość w ml">
+    <button class="add" id="ownadd">Dodaj</button>
   </div>
   <div class="tools">
     <button class="ghost" id="undo">Cofnij ostatni</button>
@@ -99,6 +118,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-
 (function(){
   var KEY='woda-v1', st={goal:2000,days:{}};
   try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.days)st=p;}}catch(e){}
+  Object.keys(st.days).forEach(function(k){st.days[k]=(st.days[k]||[]).filter(function(v){return isFinite(v)&&v>0;});});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
   function key(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x;}
   function today(){return key(new Date());}
@@ -124,13 +144,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-
     }).join('');
     uiN();notify();
   }
-  document.querySelectorAll('.add').forEach(function(b){
-    b.addEventListener('click',function(){
-      var k=today();(st.days[k]=st.days[k]||[]).push(+b.dataset.ml);
-      save();render();
-      try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
-    });
+  function addMl(v){
+    var k=today();(st.days[k]=st.days[k]||[]).push(v);
+    save();render();
+    try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
+  }
+  document.querySelectorAll('.add[data-ml]').forEach(function(b){
+    b.addEventListener('click',function(){addMl(+b.dataset.ml);});
   });
+  $('own').addEventListener('click',function(){var bx=$('ownbox');bx.hidden=!bx.hidden;if(!bx.hidden)$('ownv').focus();});
+  function addOwn(){
+    var v=Math.round(parseFloat($('ownv').value));
+    if(v>=1&&v<=5000){addMl(v);$('ownv').value='';$('ownbox').hidden=true;}else{$('ownv').focus();}
+  }
+  $('ownadd').addEventListener('click',addOwn);
+  $('ownv').addEventListener('keydown',function(e){if(e.key==='Enter')addOwn();});
   $('undo').addEventListener('click',function(){list(cur).pop();save();render();});
   $('reset').addEventListener('click',function(){
     if($('reset').dataset.arm){delete st.days[cur];delete $('reset').dataset.arm;$('reset').textContent='Wyzeruj dzień';save();render();}
