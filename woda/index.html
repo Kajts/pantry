@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Woda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f8;--ink:#0b3446;--mute:#5d8190;--card:#fff;--water:#1e9ad6;--water2:#7cd0f2;--line:#d3e4ea;--btn:#0b3446;--btnt:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08202b;--ink:#e4f3f8;--mute:#8fb3c0;--card:#0e2d3b;--line:#1b4558;--btn:#e4f3f8;--btnt:#08202b}}
+:root[data-theme="dark"]{--bg:#08202b;--ink:#e4f3f8;--mute:#8fb3c0;--card:#0e2d3b;--line:#1b4558;--btn:#e4f3f8;--btnt:#08202b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;min-height:100vh}
+main{max-width:430px;margin:0 auto;padding:20px 20px 40px;display:flex;flex-direction:column;align-items:center}
+h1{font-size:18px;font-weight:600;margin:4px 0 0;color:var(--mute)}
+.glass{width:210px;margin:14px 0 6px}
+.glass svg{width:100%;height:auto;display:block}
+.total{font-size:64px;font-weight:800;line-height:1;margin:0}
+.total small{font-size:22px;font-weight:600;color:var(--mute);margin-left:4px}
+.sub{color:var(--mute);margin:6px 0 18px;font-size:16px;text-align:center}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+button{font:inherit;cursor:pointer;border:0}
+.add{background:var(--btn);color:var(--btnt);border-radius:18px;padding:16px 4px;font-weight:600;font-size:20px;line-height:1.1;transition:transform .12s}
+.add:active{transform:scale(.94)}
+.add span{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:3px}
+.ghost{background:none;color:var(--mute);font-size:15px;padding:12px 10px}
+.ghost:disabled{opacity:.35}
+.tools{display:flex;gap:6px;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;width:100%;margin-top:18px}
+.card h2{font-size:15px;font-weight:600;margin:0 0 12px;color:var(--mute)}
+.week{display:flex;align-items:flex-end;gap:8px;height:110px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar{width:100%;border-radius:8px 8px 4px 4px;background:var(--water2);min-height:4px}
+.bar.ok{background:var(--water)}
+.col i{font-style:normal;font-size:12px;color:var(--mute)}
+.col.today i{color:var(--ink);font-weight:600}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.set input{width:110px;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:right}
+button:focus-visible,input:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.wave{animation:w 4s linear infinite}
+@keyframes w{to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.wave{animation:none}}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e9ad6">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<main>
+  <h1 id="date"></h1>
+  <div class="glass" aria-hidden="true">
+    <svg viewBox="0 0 200 250">
+      <defs>
+        <clipPath id="cp"><path d="M30 20h140l-14 205a14 14 0 0 1-14 13H58a14 14 0 0 1-14-13z"/></clipPath>
+      </defs>
+      <g clip-path="url(#cp)">
+        <rect width="200" height="250" fill="var(--card)"/>
+        <g id="lvl" style="transition:transform .7s cubic-bezier(.3,.8,.3,1)" transform="translate(0,238)">
+          <path class="wave" fill="var(--water2)" opacity=".7" d="M-120 6q30-14 60 0t60 0 60 0 60 0 60 0 60 0V260H-120z"/>
+          <path class="wave" style="animation-duration:6s" fill="var(--water)" d="M-120 10q30 12 60 0t60 0 60 0 60 0 60 0 60 0V260H-120z"/>
+        </g>
+      </g>
+      <path d="M30 20h140l-14 205a14 14 0 0 1-14 13H58a14 14 0 0 1-14-13z" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <p class="total"><span id="ml">0</span><small>ml</small></p>
+  <p class="sub" id="sub"></p>
+  <div class="row">
+    <button class="add" data-ml="150">+150<span>mała</span></button>
+    <button class="add" data-ml="250">+250<span>szklanka</span></button>
+    <button class="add" data-ml="500">+500<span>butelka</span></button>
+  </div>
+  <div class="tools">
+    <button class="ghost" id="undo">Cofnij ostatni</button>
+    <button class="ghost" id="reset">Wyzeruj dzień</button>
+  </div>
+  <section class="card">
+    <h2>Ostatnie 7 dni</h2>
+    <div class="week" id="week"></div>
+  </section>
+  <section class="card">
+    <div class="set">
+      <label for="goal">Cel dzienny (ml)</label>
+      <input id="goal" type="number" inputmode="numeric" min="500" max="6000" step="50">
+    </div>
+  </section>
+  <section class="card">
+    <div class="set">
+      <div><div>Powiadomienie z postępem</div><div id="nstat" style="color:var(--mute);font-size:13px;margin-top:2px"></div></div>
+      <button class="add" id="notif" style="padding:12px 18px;font-size:16px">Włącz</button>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  var KEY='woda-v1', st={goal:2000,days:{}};
+  try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.days)st=p;}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+  function key(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x;}
+  function today(){return key(new Date());}
+  function list(k){return st.days[k]||[];}
+  function sum(k){return list(k).reduce(function(a,b){return a+b;},0);}
+  var $=function(i){return document.getElementById(i);};
+  var cur=today();
+  function render(){
+    if(cur!==today())cur=today();
+    var t=sum(cur),g=st.goal,pct=Math.min(t/g,1);
+    $('date').textContent=new Date().toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+    $('ml').textContent=t;
+    $('lvl').setAttribute('transform','translate(0,'+(238-pct*205)+')');
+    $('sub').textContent=t>=g?'Cel osiągnięty! Nadwyżka: '+(t-g)+' ml':'Cel '+g+' ml · zostało '+(g-t)+' ml';
+    $('undo').disabled=!list(cur).length;
+    $('reset').disabled=!list(cur).length;
+    $('goal').value=g;
+    var names=['nd','pn','wt','śr','cz','pt','sb'],vals=[],mx=g,i,d,k;
+    for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);k=key(d);vals.push({k:k,n:names[d.getDay()],v:sum(k),t:i===0});}
+    vals.forEach(function(x){if(x.v>mx)mx=x.v;});
+    $('week').innerHTML=vals.map(function(x){
+      return '<div class="col'+(x.t?' today':'')+'" title="'+x.v+' ml"><div class="bar'+(x.v>=g?' ok':'')+'" style="height:'+Math.round(x.v/mx*80)+'px"></div><i>'+x.n+'</i></div>';
+    }).join('');
+    uiN();notify();
+  }
+  document.querySelectorAll('.add').forEach(function(b){
+    b.addEventListener('click',function(){
+      var k=today();(st.days[k]=st.days[k]||[]).push(+b.dataset.ml);
+      save();render();
+      try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
+    });
+  });
+  $('undo').addEventListener('click',function(){list(cur).pop();save();render();});
+  $('reset').addEventListener('click',function(){
+    if($('reset').dataset.arm){delete st.days[cur];delete $('reset').dataset.arm;$('reset').textContent='Wyzeruj dzień';save();render();}
+    else{$('reset').dataset.arm=1;$('reset').textContent='Na pewno? Kliknij ponownie';
+      setTimeout(function(){delete $('reset').dataset.arm;$('reset').textContent='Wyzeruj dzień';},3000);}
+  });
+  $('goal').addEventListener('change',function(){
+    var v=parseInt(this.value,10);if(v>=500&&v<=6000){st.goal=v;save();}render();
+  });
+  var swReg=null;
+  if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;return navigator.serviceWorker.ready;}).then(function(r){swReg=r;render();}).catch(function(){});}
+  function canN(){return 'Notification' in window&&'serviceWorker' in navigator;}
+  function notify(){
+    if(!st.notif||!swReg||!canN()||Notification.permission!=='granted')return;
+    var t=sum(today()),g=st.goal,p=Math.round(t/g*100);
+    try{swReg.showNotification('\uD83D\uDCA7 '+p+'% dziennego celu',{body:t+' / '+g+' ml',tag:'woda',silent:true,requireInteraction:true,icon:'icon-192.png',badge:'badge.png'});}catch(e){}
+  }
+  function closeN(){if(swReg)swReg.getNotifications({tag:'woda'}).then(function(l){l.forEach(function(n){n.close();});});}
+  function uiN(){
+    var b=$('notif'),s=$('nstat');
+    if(!canN()){b.disabled=true;s.textContent='Ta przeglądarka nie obsługuje powiadomień.';return;}
+    var perm=Notification.permission,on=st.notif&&perm==='granted';
+    b.textContent=on?'Wyłącz':'Włącz';
+    s.textContent=perm==='denied'?'Zablokowane w ustawieniach strony w Chrome.':(on?'Postęp widać w szufladzie powiadomień.':'Pokaż procent celu w powiadomieniach.');
+  }
+  $('notif').addEventListener('click',function(){
+    if(st.notif&&Notification.permission==='granted'){st.notif=false;save();closeN();render();return;}
+    Notification.requestPermission().then(function(p){st.notif=(p==='granted');save();render();});
+  });
+  document.addEventListener('visibilitychange',render);
+  render();
+})();
+</script>
+</body>
+</html>
