@@ -55,6 +55,10 @@ button.g{background:var(--card);color:var(--tx);border:1px solid var(--ln)}butto
 .pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .pk div{border:2px solid var(--ln);border-radius:8px;padding:4px;font-size:11px;color:var(--mut);cursor:pointer;line-height:1.2}.pk div.on{border-color:var(--ac);color:var(--tx)}
 .pk img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block;margin-bottom:3px}
+.wall{padding:14px 10px}
+.wr{display:grid;grid-template-columns:1fr 130px 1fr;align-items:center;gap:12px;padding:4px 0;background:none}
+.wr svg{width:130px}.wr.on svg{filter:drop-shadow(0 0 12px #f0a43a88)}
+.pn{font:800 46px Fraunces,Georgia,serif;color:var(--ac);line-height:1;text-shadow:0 0 18px #f0a43a66}
 </style>
 </head>
 <body>
@@ -106,18 +110,18 @@ $('#q').oninput=render;
 const open_=h=>{$('#sh').innerHTML=h;$('#md').classList.remove('hide')},close_=()=>{stop=true;$('#md').classList.add('hide')};
 $('#md').onclick=ev=>{if(ev.target.id==='md')close_()};
 
-const SVG=(on,cube,img)=>{const f=on?'var(--ac)':'#9a8f82',o=on?1:.3,c=on?'var(--ac)':'#f3ece1';
-  const cover=img?`<image href="${e(img)}" x="30" y="8" width="270" height="250" preserveAspectRatio="xMidYMid slice"/>`:'';
-  return '<svg viewBox="0 0 340 290">'+(cube
-    ?`<rect x="26" y="10" width="280" height="266" rx="8" fill="#000" fill-opacity=".25" stroke="${c}" stroke-width="16"/><rect x="42" y="26" width="248" height="234" rx="3" fill="${f}" fill-opacity="${on?.35:.1}"/>`
-    :`<rect x="30" y="8" width="270" height="250" fill="${f}" fill-opacity="${o}"/>${cover}<path d="M26 258V158h66l10 100M304 258V158h-66l-10 100" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="round"/><rect x="22" y="256" width="288" height="26" rx="3" fill="${c}"/>`)+'</svg>'};
+const SVG=(on,cube,img,k)=>{const c=on?'#f0a43a':'#d9cfc0',id='g'+k,op=on?1:.7;
+  const defs=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${on?'<stop offset="0" stop-color="#ffc062" stop-opacity=".95"/><stop offset="1" stop-color="#b8620f" stop-opacity=".3"/>':'<stop offset="0" stop-color="#cfc4b4" stop-opacity=".28"/><stop offset="1" stop-color="#cfc4b4" stop-opacity=".07"/>'}</linearGradient><clipPath id="c${k}"><rect x="36" y="10" width="258" height="240" rx="4"/></clipPath></defs>`;
+  const body=cube
+    ?`<rect x="40" y="24" width="260" height="238" rx="14" fill="url(#${id})"/><rect x="26" y="10" width="288" height="266" rx="22" fill="none" stroke="${c}" stroke-width="14" stroke-opacity="${op}"/>`
+    :`<rect x="36" y="10" width="258" height="240" rx="4" fill="url(#${id})"/>${img?`<image href="${e(img)}" x="36" y="10" width="258" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/><rect x="36" y="10" width="258" height="240" rx="4" fill="url(#${id})" fill-opacity=".45"/>`:''}<path d="M24 252V160h70l8 92M306 252V160h-70l-8 92" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${op}"/><rect x="18" y="250" width="294" height="26" rx="9" fill="${c}" fill-opacity="${op}"/><ellipse cx="165" cy="285" rx="140" ry="4" fill="#000" fill-opacity=".35"/>`;
+  return `<svg viewBox="0 0 340 290">${defs}${body}</svg>`};
 function detail(id){const x=recs.find(r=>r.id===id);if(!x)return;
   const n=recs.filter(r=>r.shelf===x.shelf).length,known=['1','2','3','4'].includes(String(x.shelf)),side=String(x.shelf)==='4'?'od lewej':'od przodu';
-  const wall=['1','2','3','4'].map(s=>{const on=String(x.shelf)===s,m=recs.filter(r=>r.shelf===s).sort((p,q)=>p.rank-q.rank);
-    const info=on?`<em>${x.rank}. ${side}</em><div class="tk">${m.map(r=>`<i class="${r.id===id?'me':''}"></i>`).join('')}</div><div class="tl"><span>${s==='4'?'lewo':'przód'}</span><span>${s==='4'?'prawo':'tył'}</span></div>`:`<span class="cn">${m.length} płyt</span>`;
-    return `<div class="wr${on?' on':''}"><i>${s}</i>${SVG(on,s==='4',on&&x.front&&front(s)?x.cover:'')}<div>${info}</div></div>`}).join('');
+  const wall=['1','2','3','4'].map(k=>{const on=String(x.shelf)===k;
+    return `<div class="wr${on?' on':''}"><span></span>${SVG(on,k==='4',on&&x.front&&front(k)?x.cover:'',k)}<b class="pn">${on?x.rank:''}</b></div>`}).join('');
   open_(`${x.cover?`<div class="bc"><img src="${e(x.cover)}" alt=""></div>`:''}<div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div>
-  ${known?`<div class="hero"><div><small>Półka</small><b>${e(x.shelf)}</b></div><span>${x.rank}. ${side}<small style="letter-spacing:0;text-transform:none;opacity:.8">z ${n} płyt${front(x.shelf)&&x.front?' · ★ front':''}</small></span></div>`:'<p class="a2">Ta płyta nie ma jeszcze półki 1–4.</p>'}
+  ${known?'':'<p class="a2">Ta płyta nie ma jeszcze półki 1–4.</p>'}
   <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}<button class="g" id="cl">Zamknij</button>`);
   $('#cl').onclick=close_;if(owner())$('#ed').onclick=()=>form(x)}
 
