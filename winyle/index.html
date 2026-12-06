@@ -209,6 +209,7 @@ function form(x){
   open_(`<div class="big">${x?'Edytuj płytę':'Dodaj płytę'}</div><label>Artysta</label><input id="fa" value="${e(x?.artist)}"><label>Tytuł</label><input id="ft" value="${e(x?.title)}">
   <div class="row"><div style="flex:.5"><label>Rok</label><input id="fy" inputmode="numeric" value="${e(x?.year)}"></div><div><label>1–3 ściana, 4 regał</label><input id="fs" value="${e(x?x.shelf:last)}"></div></div>
   <label class="chk" id="fl"><input type="checkbox" id="ff" ${x?.front?'checked':''}> ★ Front półki (widoczna z przodu)</label>
+  <label class="chk"><input type="checkbox" id="fr" ${x?.noRand?'checked':''}> Wyklucz z losowania</label>
   <label>Tagi</label><div class="tgs" id="tgs"></div><div class="row" style="margin-top:8px"><input id="nt" placeholder="nowy tag"><button class="g" id="na" style="width:90px;margin:0;flex:0 0 90px">Dodaj</button></div>
   <label>Okładka (URL, opcjonalnie)</label><input id="fc" value="${e(x?.cover)}"><button class="g" id="fi">Znajdź okładki i wybierz</button>
   <div class="a2" id="hn" style="margin-top:8px">Miejsce na półce ustawia się samo, alfabetycznie.</div><div class="pk" id="pk"></div>
@@ -221,7 +222,7 @@ function form(x){
     try{const c=await candidates(a,t,false);$('#hn').textContent=c.length?'Dotknij okładki, która pasuje:':'Nie znaleziono. Wklej własny adres okładki wyżej.';
       $('#pk').innerHTML=c.map(o=>`<div data-u="${e(o.u)}"><img src="${e(th(o.u))}" alt="">${e(o.l)}</div>`).join('');
       $('#pk').onclick=ev=>{const d=ev.target.closest('[data-u]');if(!d)return;$('#fc').value=d.dataset.u;[...$('#pk').children].forEach(k=>k.classList.toggle('on',k===d))}}catch(er){$('#hn').textContent='Błąd wyszukiwania.'}};
-  $('#sv').onclick=async()=>{const pt=$('#nt').value.trim().toLowerCase();if(pt&&!ftags.includes(pt))ftags.push(pt);const d={artist:$('#fa').value.trim(),title:$('#ft').value.trim(),year:$('#fy').value.trim(),shelf:$('#fs').value.trim(),cover:$('#fc').value.trim(),tags:ftags};
+  $('#sv').onclick=async()=>{const pt=$('#nt').value.trim().toLowerCase();if(pt&&!ftags.includes(pt))ftags.push(pt);const d={artist:$('#fa').value.trim(),title:$('#ft').value.trim(),year:$('#fy').value.trim(),shelf:$('#fs').value.trim(),cover:$('#fc').value.trim(),tags:ftags,noRand:$('#fr').checked};
     d.front=front(d.shelf)&&$('#ff').checked;if(!d.artist||!d.title||!d.shelf)return $('#hn').textContent='Uzupełnij artystę, tytuł i półkę.';
     try{const id=x?x.id:'r'+Date.now().toString(36);
       if(d.front)for(const o of recs)if(o.id!==id&&o.shelf===d.shelf&&o.front)await col.doc(o.id).update({front:false});
@@ -256,7 +257,7 @@ let tt=null,tgl=false;const h1=document.querySelector('h1');
 h1.addEventListener('pointerdown',()=>{tgl=false;clearTimeout(tt);tt=setTimeout(()=>{tgl=true;navigator.vibrate&&navigator.vibrate([30,40,30]);setOwn(!own)},2000)});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>h1.addEventListener(n,()=>clearTimeout(tt)));
 h1.addEventListener('contextmenu',ev=>ev.preventDefault());
-$('#lk').onclick=()=>{if(tgl){tgl=false;return}if(recs.length)detail(recs[Math.floor(Math.random()*recs.length)].id)};
+$('#lk').onclick=()=>{if(tgl){tgl=false;return}const pool=recs.filter(r=>!r.noRand);if(pool.length)detail(pool[Math.floor(Math.random()*pool.length)].id)};
 col.onSnapshot(s=>{recs=s.docs.map(d=>({id:d.id,...d.data()}));ranks();render()},er=>{$('#cnt').textContent='Błąd odczytu: '+er.message});
 </script>
 </body>
