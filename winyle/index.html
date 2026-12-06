@@ -75,6 +75,13 @@ h1{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sheet{padding-top:14px}.wall{padding:6px 8px}
 .wr{grid-template-columns:96px;padding:2px 0}.wr svg{width:96px}
 @media(max-height:720px){.wr{grid-template-columns:80px}.wr svg{width:80px}}
+.tags{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}.tags:empty{display:none}.tags .chip{flex:0 0 auto}.tgs{display:flex;flex-wrap:wrap;gap:6px}
+.chip{width:auto!important;margin:0!important;padding:6px 12px;border-radius:99px;font-size:13px;background:var(--card);color:var(--tx);border:1px solid var(--ln)}.chip.on{background:var(--ac);color:#1b1208;border-color:var(--ac)}
+.pr{display:flex;gap:8px;align-items:center;margin-top:8px}.pr button{width:auto;margin:0;padding:10px 16px}.pr b{min-width:44px;text-align:center}.pr #ed{flex:1}
+body.glass{background:radial-gradient(900px 500px at 10% -10%,#f0a43a55,transparent 60%),radial-gradient(800px 600px at 100% 30%,#7a5af855,transparent 60%),radial-gradient(700px 500px at 0% 100%,#2aa6a655,transparent 60%),#100d0c;background-attachment:fixed}
+.glass .cv,.glass .wall,.glass input,.glass button.g,.glass .chip,.glass .pk div,.glass .dc{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+.glass .sheet{background:rgba(24,20,18,.55);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);border-top:1px solid rgba(255,255,255,.2)}
+.glass .modal{background:rgba(0,0,0,.45)}.glass .chip.on{background:var(--ac);color:#1b1208;border-color:var(--ac)}.glass .r{border-color:rgba(255,255,255,.1)}
 </style>
 </head>
 <body>
@@ -83,6 +90,7 @@ h1{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 <div class="sub" id="cnt">Ładowanie…</div>
 <div class="srow"><input id="q" type="search" placeholder="Szukaj: artysta, tytuł, rok…"><button class="g ic" id="vw" aria-label="Zmień widok"></button></div>
 <div class="flt" id="flt"><button class="g" data-f="noshelf">Bez półki</button><button class="g" data-f="nocover">Bez okładki</button></div>
+<div class="tags" id="tgr"></div>
 <div id="list"></div><div class="note" id="note"></div>
 <button class="ic hide" id="fab" style="position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:30px;box-shadow:0 6px 18px #000a">+</button>
 </main>
@@ -98,6 +106,11 @@ const $=s=>document.querySelector(s);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let recs=[],last='1',stop=false,flt='';
 let vw='grid';try{vw=localStorage.getItem('vw')==='list'?'list':'grid'}catch(er){}
+let ftags=[],tg='',sortMode='shelf',glass=false;
+try{sortMode=localStorage.getItem('sort')==='plays'?'plays':'shelf';glass=localStorage.getItem('glass')==='1'}catch(er){}
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(er){}};
+const bp=()=>owner()&&sortMode==='plays';
+const cmpP=(a,b)=>(b.plays||0)-(a.plays||0)||String(a.artist).localeCompare(String(b.artist),'pl')||String(a.title).localeCompare(String(b.title),'pl');
 const ico=p=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const VI={grid:ico('<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>'),list:ico('<path d="M4 7h16M4 12h16M4 17h16"/>')};
 let own=false;try{own=localStorage.getItem('own')==='1';if(location.hash==='#edit'){own=true;localStorage.setItem('own','1');history.replaceState(null,'',location.pathname)}}catch(er){}
@@ -110,16 +123,19 @@ function ranks(){const by={};recs.forEach(r=>(by[r.shelf]=by[r.shelf]||[]).push(
   for(const s in by){const f=front(s);by[s].sort((a,b)=>((f&&b.front?1:0)-(f&&a.front?1:0))||String(a.artist).localeCompare(String(b.artist),'pl')||String(a.title).localeCompare(String(b.title),'pl'));by[s].forEach((r,i)=>r.rank=i+1)}}
 const cmp=(a,b)=>String(a.shelf).localeCompare(String(b.shelf),'pl',{numeric:true})||a.rank-b.rank;
 function card(x){let h=0;for(const ch of x.title)h=(h*31+ch.charCodeAt(0))%360;
-  return `<div class="c" data-id="${e(x.id)}"><div class="cv">${x.cover?`<img loading="lazy" src="${e(th(x.cover))}" alt="">`:`<div class="ph" style="background:hsl(${h} 35% 26%)">${e(x.title.slice(0,2))}</div>`}<span class="bd">#${x.rank}</span>${front(x.shelf)&&x.front?'<span class="st">★</span>':''}</div><div class="t">${e(x.title)}</div><div class="a">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div>`}
+  return `<div class="c" data-id="${e(x.id)}"><div class="cv">${x.cover?`<img loading="lazy" src="${e(th(x.cover))}" alt="">`:`<div class="ph" style="background:hsl(${h} 35% 26%)">${e(x.title.slice(0,2))}</div>`}<span class="bd">${bp()?(x.plays||0)+'×':'#'+x.rank}</span>${front(x.shelf)&&x.front?'<span class="st">★</span>':''}</div><div class="t">${e(x.title)}</div><div class="a">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div>`}
 function row(x){let h=0;for(const ch of x.title)h=(h*31+ch.charCodeAt(0))%360;
-  return `<div class="c r" data-id="${e(x.id)}"><div class="cv">${x.cover?`<img loading="lazy" src="${e(th(x.cover))}" alt="">`:`<div class="ph" style="background:hsl(${h} 35% 26%)">${e(x.title.slice(0,2))}</div>`}</div><div class="rt"><div class="t">${e(x.title)}</div><div class="a">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div><div class="rk">${front(x.shelf)&&x.front?'<span style="color:var(--ac)">★</span> ':''}#${x.rank}</div></div>`}
+  return `<div class="c r" data-id="${e(x.id)}"><div class="cv">${x.cover?`<img loading="lazy" src="${e(th(x.cover))}" alt="">`:`<div class="ph" style="background:hsl(${h} 35% 26%)">${e(x.title.slice(0,2))}</div>`}</div><div class="rt"><div class="t">${e(x.title)}</div><div class="a">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div><div class="rk">${front(x.shelf)&&x.front?'<span style="color:var(--ac)">★</span> ':''}${bp()?(x.plays||0)+'×':'#'+x.rank}</div></div>`}
 function render(){
   $('#vw').innerHTML=VI[vw];$('#mn').classList.toggle('hide',!owner());
+  document.body.classList.toggle('glass',glass);const bP=bp();
+  const T=[...new Set(recs.flatMap(r=>r.tags||[]))].sort((a,b)=>a.localeCompare(b,'pl'));if(tg&&!T.includes(tg))tg='';
+  $('#tgr').innerHTML=T.length?[`<button class="chip${tg?'':' on'}" data-t="">wszystko</button>`,...T.map(t=>`<button class="chip${tg===t?' on':''}" data-t="${e(t)}">${e(t)}</button>`)].join(''):'';
   const q=$('#q').value.trim().toLowerCase();
-  const r=recs.filter(x=>!q||`${x.artist} ${x.title} ${x.year||''}`.toLowerCase().includes(q)).filter(x=>!flt||(flt==='noshelf'?!['1','2','3','4'].includes(String(x.shelf)):!x.cover)).sort(cmp);
+  const r=recs.filter(x=>!q||`${x.artist} ${x.title} ${x.year||''}`.toLowerCase().includes(q)).filter(x=>!flt||(flt==='noshelf'?!['1','2','3','4'].includes(String(x.shelf)):!x.cover)).filter(x=>!tg||(x.tags||[]).includes(tg)).sort(bP?cmpP:cmp);
   $('#cnt').textContent=recs.length+' płyt'+(owner()?' · ✎ tryb edycji':'');
   let h='',cur=null,open=false;
-  for(const x of r){if(x.shelf!==cur){if(open)h+='</div>';cur=x.shelf;open=true;const n=recs.filter(y=>y.shelf===cur).length;h+=`<div class="gh">${isNaN(cur)?e(cur):'Półka '+e(cur)}<small>${n} płyt</small></div><div class="${vw==='grid'?'grid':'lst'}">`}h+=vw==='grid'?card(x):row(x)}
+  for(const x of r){const gk=bP?'p':x.shelf;if(gk!==cur){if(open)h+='</div>';cur=gk;open=true;const n=bP?r.length:recs.filter(y=>y.shelf===cur).length;h+=`<div class="gh">${bP?'Najczęściej puszczane':isNaN(cur)?e(cur):'Półka '+e(cur)}<small>${n} płyt</small></div><div class="${vw==='grid'?'grid':'lst'}">`}h+=vw==='grid'?card(x):row(x)}
   if(open)h+='</div>';$('#list').innerHTML=h;
   $('#note').textContent=recs.length?'':(owner()?'Pusto. Dodaj płytę przyciskiem + lub zaimportuj CSV w menu ⋯':'Kolekcja jest jeszcze pusta.');
   $('#fab').classList.toggle('hide',!owner());
@@ -148,8 +164,8 @@ function detail(id){const x=recs.find(r=>r.id===id);if(!x)return;
     return `<div class="wr${on?' on':''}">${SVG(on,k==='4','',k,on?x.rank:0)}</div>`}).join('');
   open_(`<div class="dh"><div class="dc">${x.cover?`<img src="${e(x.cover)}" alt="">`:''}</div><div class="dt"><div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div><button class="x" id="cl" aria-label="Zamknij">×</button></div>
   ${known?'':'<p class="a2" style="margin:0 0 8px">Ta płyta nie ma jeszcze półki 1–4.</p>'}
-  <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}`);
-  $('#cl').onclick=close_;if(owner())$('#ed').onclick=()=>form(x)}
+  <div class="wall">${wall}</div>${owner()?`<div class="pr"><button class="g" id="pm">−</button><b id="pc">${x.plays||0}×</b><button class="g" id="pp">+</button><button class="g" id="ed">Edytuj</button></div>`:''}`);
+  $('#cl').onclick=close_;if(owner()){$('#ed').onclick=()=>form(x);let pl=x.plays||0;const up=d=>{if(pl+d<0)return;pl+=d;$('#pc').textContent=pl+'×';col.doc(id).update({plays:firebase.firestore.FieldValue.increment(d)}).catch(()=>{})};$('#pp').onclick=()=>up(1);$('#pm').onclick=()=>up(-1)}}
 
 const ok=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(1);i.onerror=()=>r(0);i.src=u});
 const sleep=ms=>new Promise(z=>setTimeout(z,ms));
@@ -163,17 +179,21 @@ async function candidates(a,t,first){a=clean(a).replace(/^the\s+/i,'');t=clean(t
   return out}
 function form(x){
   open_(`<div class="big">${x?'Edytuj płytę':'Dodaj płytę'}</div><label>Artysta</label><input id="fa" value="${e(x?.artist)}"><label>Tytuł</label><input id="ft" value="${e(x?.title)}">
-  <div class="row"><div><label>Rok</label><input id="fy" inputmode="numeric" value="${e(x?.year)}"></div><div><label>Półka (1–3 ściana, 4 regał)</label><input id="fs" value="${e(x?x.shelf:last)}"></div></div>
+  <div class="row"><div style="flex:.5"><label>Rok</label><input id="fy" inputmode="numeric" value="${e(x?.year)}"></div><div><label>1–3 ściana, 4 regał</label><input id="fs" value="${e(x?x.shelf:last)}"></div></div>
   <label class="chk" id="fl"><input type="checkbox" id="ff" ${x?.front?'checked':''}> ★ Front półki (widoczna z przodu)</label>
-  <label>Okładka (URL, opcjonalnie)</label><input id="fc" value="${e(x?.cover)}"><button class="g" id="fi">🔍 Znajdź okładki i wybierz</button>
+  <label>Tagi</label><div class="tgs" id="tgs"></div><div class="row" style="margin-top:8px"><input id="nt" placeholder="nowy tag"><button class="g" id="na" style="width:90px;margin:0;flex:0 0 90px">Dodaj</button></div>
+  <label>Okładka (URL, opcjonalnie)</label><input id="fc" value="${e(x?.cover)}"><button class="g" id="fi">Znajdź okładki i wybierz</button>
   <div class="a2" id="hn" style="margin-top:8px">Miejsce na półce ustawia się samo, alfabetycznie.</div><div class="pk" id="pk"></div>
   <button id="sv">Zapisz</button><button class="g" id="cl">Anuluj</button>${x?'<button class="d" id="dl">Usuń płytę</button>':''}`);
   const vis=()=>$('#fl').style.display=front($('#fs').value.trim())?'flex':'none';$('#fs').oninput=vis;vis();$('#cl').onclick=close_;
+  ftags=[...(x?.tags||[])];const drawT=()=>{const all=[...new Set([...recs.flatMap(r=>r.tags||[]),...ftags])].sort((a,b)=>a.localeCompare(b,'pl'));$('#tgs').innerHTML=all.map(t=>`<button class="chip${ftags.includes(t)?' on':''}" data-t="${e(t)}">${e(t)}</button>`).join('')||'<span class="a2">Brak tagów. Dodaj pierwszy poniżej.</span>'};
+  $('#tgs').onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;ftags=ftags.includes(t)?ftags.filter(k=>k!==t):[...ftags,t];drawT()};
+  $('#na').onclick=()=>{const t=$('#nt').value.trim().toLowerCase();if(t&&!ftags.includes(t))ftags.push(t);$('#nt').value='';drawT()};drawT();
   $('#fi').onclick=async()=>{const a=$('#fa').value.trim(),t=$('#ft').value.trim();if(!a||!t)return $('#hn').textContent='Wpisz artystę i tytuł.';$('#hn').textContent='Szukam… (kilka sekund)';$('#pk').innerHTML='';
     try{const c=await candidates(a,t,false);$('#hn').textContent=c.length?'Dotknij okładki, która pasuje:':'Nie znaleziono. Wklej własny adres okładki wyżej.';
       $('#pk').innerHTML=c.map(o=>`<div data-u="${e(o.u)}"><img src="${e(th(o.u))}" alt="">${e(o.l)}</div>`).join('');
       $('#pk').onclick=ev=>{const d=ev.target.closest('[data-u]');if(!d)return;$('#fc').value=d.dataset.u;[...$('#pk').children].forEach(k=>k.classList.toggle('on',k===d))}}catch(er){$('#hn').textContent='Błąd wyszukiwania.'}};
-  $('#sv').onclick=async()=>{const d={artist:$('#fa').value.trim(),title:$('#ft').value.trim(),year:$('#fy').value.trim(),shelf:$('#fs').value.trim(),cover:$('#fc').value.trim()};
+  $('#sv').onclick=async()=>{const pt=$('#nt').value.trim().toLowerCase();if(pt&&!ftags.includes(pt))ftags.push(pt);const d={artist:$('#fa').value.trim(),title:$('#ft').value.trim(),year:$('#fy').value.trim(),shelf:$('#fs').value.trim(),cover:$('#fc').value.trim(),tags:ftags};
     d.front=front(d.shelf)&&$('#ff').checked;if(!d.artist||!d.title||!d.shelf)return $('#hn').textContent='Uzupełnij artystę, tytuł i półkę.';
     try{const id=x?x.id:'r'+Date.now().toString(36);
       if(d.front)for(const o of recs)if(o.id!==id&&o.shelf===d.shelf&&o.front)await col.doc(o.id).update({front:false});
@@ -183,9 +203,10 @@ $('#fab').onclick=()=>form(null);
 
 function parseCSV(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(r=>r.some(x=>x.trim()))}
 function menu(){
-  open_(`<div class="big">Menu</div>${owner()?`<label>Import CSV z Discogs</label><input id="is" value="Do przypisania"><input id="if" type="file" accept=".csv,text/csv" style="margin-top:8px">
-  <button class="g" id="cv">🖼 Pobierz brakujące okładki</button><button class="g" id="cr">↻ Ponów dla płyt, których nie znaleziono</button><div class="a2" id="st" style="margin-top:8px"></div>`:''}<button class="g" id="xo">Wyłącz tryb edycji</button><button class="g" id="cl">Zamknij</button>`);
+  open_(`<div class="big">Menu</div>${owner()?`<button class="g" id="so">Sortuj: ${sortMode==='plays'?'najczęściej puszczane':'wg półek'}</button><button class="g" id="gl">Styl: ${glass?'Glass':'Klasyczny'}</button><label>Import CSV z Discogs</label><input id="is" placeholder="Do przypisania (półka dla importu)"><input id="if" type="file" accept=".csv,text/csv" style="margin-top:8px">
+  <button class="g" id="cv">Pobierz brakujące okładki</button><button class="g" id="cr">Ponów dla płyt, których nie znaleziono</button><div class="a2" id="st" style="margin-top:8px"></div>`:''}<button class="g" id="xo">Wyłącz tryb edycji</button><button class="g" id="cl">Zamknij</button>`);
   $('#cl').onclick=close_;$('#xo').onclick=()=>setOwn(false);if(!owner())return;
+  $('#so').onclick=()=>{sortMode=sortMode==='plays'?'shelf':'plays';sv('sort',sortMode);render();menu()};$('#gl').onclick=()=>{glass=!glass;sv('glass',glass?'1':'0');render();menu()};
   $('#if').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const st=$('#st');
     try{const rows=parseCSV(await f.text()),h=rows.shift().map(x=>x.trim().toLowerCase()),ia=h.indexOf('artist'),it=h.indexOf('title'),iy=h.indexOf('released'),id=h.indexOf('release_id');
       if(ia<0||it<0)return st.textContent='Brak kolumn Artist i Title.';
@@ -200,6 +221,7 @@ function menu(){
     st.textContent=`Koniec: znaleziono ${n}, bez okładki ${f}. Braki wybierz ręcznie w edycji płyty (przytrzymaj).`};
   $('#cv').onclick=()=>bulk(false);$('#cr').onclick=()=>bulk(true)}
 $('#mn').onclick=menu;
+$('#tgr').onclick=ev=>{const b=ev.target.closest('[data-t]');if(!b)return;tg=b.dataset.t;render()};
 $('#vw').onclick=()=>{vw=vw==='grid'?'list':'grid';try{localStorage.setItem('vw',vw)}catch(er){}render()};
 $('#flt').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;flt=flt===b.dataset.f?'':b.dataset.f;[...$('#flt').children].forEach(k=>k.classList.toggle('on',k.dataset.f===flt));render()};
 let tt=null,tgl=false;const h1=document.querySelector('h1');
