@@ -47,6 +47,14 @@ button.g{background:var(--card);color:var(--tx);border:1px solid var(--ln)}butto
 .hide{display:none}.note{color:var(--mut);text-align:center;padding:30px 0}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .chk{display:flex!important;gap:8px;align-items:center;text-transform:none!important;font-size:15px!important;color:var(--tx)!important}.chk input{width:22px;height:22px;accent-color:var(--ac)}
+.wall{background:linear-gradient(#2b2420,#211c18);border:1px solid var(--ln);border-radius:18px;padding:12px 14px}
+.wr{padding:6px 0;border-radius:12px}.wr.on{background:#f0a43a14}.wr.on svg{filter:drop-shadow(0 0 10px #f0a43a99)}
+.wr em{display:block}.cn{font-size:12px;color:var(--mut)}
+.tk{display:flex;gap:2px;align-items:flex-end;height:26px;margin:6px 0 2px}.tk i{flex:1;height:12px;background:#9a8f82;opacity:.4;border-radius:1px}.tk i.me{height:26px;background:var(--ac);opacity:1;flex:0 0 5px}
+.tl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.pk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pk div{border:2px solid var(--ln);border-radius:8px;padding:4px;font-size:11px;color:var(--mut);cursor:pointer;line-height:1.2}.pk div.on{border-color:var(--ac);color:var(--tx)}
+.pk img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -98,30 +106,43 @@ $('#q').oninput=render;
 const open_=h=>{$('#sh').innerHTML=h;$('#md').classList.remove('hide')},close_=()=>{stop=true;$('#md').classList.add('hide')};
 $('#md').onclick=ev=>{if(ev.target.id==='md')close_()};
 
-const SVG=(on,cube)=>{const f=on?'var(--ac)':'#9a8f82',o=on?1:.35;
-  return `<svg viewBox="0 0 340 290"><rect x="${cube?26:30}" y="${cube?10:8}" width="${cube?280:270}" height="${cube?266:250}" rx="${cube?6:0}" fill="${f}" fill-opacity="${o}" ${cube?'stroke="#f3ece1" stroke-width="16"':''}/>${cube?'':'<path d="M26 258V158h66l10 100M304 258V158h-66l-10 100" fill="none" stroke="#f3ece1" stroke-width="9" stroke-linejoin="round"/><rect x="22" y="256" width="288" height="26" fill="#f3ece1"/>'}</svg>`};
+const SVG=(on,cube,img)=>{const f=on?'var(--ac)':'#9a8f82',o=on?1:.3,c=on?'var(--ac)':'#f3ece1';
+  const cover=img?`<image href="${e(img)}" x="30" y="8" width="270" height="250" preserveAspectRatio="xMidYMid slice"/>`:'';
+  return '<svg viewBox="0 0 340 290">'+(cube
+    ?`<rect x="26" y="10" width="280" height="266" rx="8" fill="#000" fill-opacity=".25" stroke="${c}" stroke-width="16"/><rect x="42" y="26" width="248" height="234" rx="3" fill="${f}" fill-opacity="${on?.35:.1}"/>`
+    :`<rect x="30" y="8" width="270" height="250" fill="${f}" fill-opacity="${o}"/>${cover}<path d="M26 258V158h66l10 100M304 258V158h-66l-10 100" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="round"/><rect x="22" y="256" width="288" height="26" rx="3" fill="${c}"/>`)+'</svg>'};
 function detail(id){const x=recs.find(r=>r.id===id);if(!x)return;
   const n=recs.filter(r=>r.shelf===x.shelf).length,known=['1','2','3','4'].includes(String(x.shelf)),side=String(x.shelf)==='4'?'od lewej':'od przodu';
-  const wall=['1','2','3','4'].map(s=>{const on=String(x.shelf)===s;return `<div class="wr${on?' on':''}"><i>${s}</i>${SVG(on,s==='4')}<em>${on?x.rank+'. '+side:''}</em></div>`}).join('');
+  const wall=['1','2','3','4'].map(s=>{const on=String(x.shelf)===s,m=recs.filter(r=>r.shelf===s).sort((p,q)=>p.rank-q.rank);
+    const info=on?`<em>${x.rank}. ${side}</em><div class="tk">${m.map(r=>`<i class="${r.id===id?'me':''}"></i>`).join('')}</div><div class="tl"><span>${s==='4'?'lewo':'przód'}</span><span>${s==='4'?'prawo':'tył'}</span></div>`:`<span class="cn">${m.length} płyt</span>`;
+    return `<div class="wr${on?' on':''}"><i>${s}</i>${SVG(on,s==='4',on&&x.front&&front(s)?x.cover:'')}<div>${info}</div></div>`}).join('');
   open_(`${x.cover?`<div class="bc"><img src="${e(x.cover)}" alt=""></div>`:''}<div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div>
   ${known?`<div class="hero"><div><small>Półka</small><b>${e(x.shelf)}</b></div><span>${x.rank}. ${side}<small style="letter-spacing:0;text-transform:none;opacity:.8">z ${n} płyt${front(x.shelf)&&x.front?' · ★ front':''}</small></span></div>`:'<p class="a2">Ta płyta nie ma jeszcze półki 1–4.</p>'}
   <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}<button class="g" id="cl">Zamknij</button>`);
   $('#cl').onclick=close_;if(owner())$('#ed').onclick=()=>form(x)}
 
 const ok=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(1);i.onerror=()=>r(0);i.src=u});
-async function findCover(a,t){const qs=`releasegroup:"${t.replace(/"/g,'')}" AND artist:"${a.replace(/"/g,'')}"`;
-  const j=await (await fetch('https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=4&query='+encodeURIComponent(qs))).json();
-  for(const g of (j['release-groups']||[]))if(g.score>=85){const u=`https://coverartarchive.org/release-group/${g.id}/front-500`;if(await ok(u))return u}return ''}
+const sleep=ms=>new Promise(z=>setTimeout(z,ms));
+const clean=t=>t.replace(/\(.*?\)|\[.*?\]/g,' ').replace(/\b(remaster(ed)?|deluxe|edition|mono|stereo|reissue|expanded|lp)\b/gi,' ').replace(/"/g,'').replace(/\s+/g,' ').trim();
+async function mbq(ty,qs){await sleep(1100);try{const j=await (await fetch(`https://musicbrainz.org/ws/2/${ty}/?fmt=json&limit=8&query=`+encodeURIComponent(qs))).json();return j[ty==='release'?'releases':'release-groups']||[]}catch(er){return[]}}
+async function candidates(a,t,first){a=clean(a).replace(/^the\s+/i,'');t=clean(t);const seen=new Set(),out=[];
+  for(const [ty,qs] of [['release-group',`releasegroup:"${t}" AND artist:"${a}"`],['release-group',`${t} ${a}`],['release',`release:"${t}" AND artist:"${a}"`]]){
+    for(const g of await mbq(ty,qs)){if(g.score<60||seen.has(g.id))continue;seen.add(g.id);const u=`https://coverartarchive.org/${ty}/${g.id}/front-500`;
+      if(await ok(u)){out.push({u,s:g.score,l:g.title+' · '+(g['artist-credit']||[]).map(x=>x.name).join(', ')});if(first||out.length>=6)return out}}
+    if(out.length>=3)break}
+  return out}
 function form(x){
   open_(`<div class="big">${x?'Edytuj płytę':'Dodaj płytę'}</div><label>Artysta</label><input id="fa" value="${e(x?.artist)}"><label>Tytuł</label><input id="ft" value="${e(x?.title)}">
   <div class="row"><div><label>Rok</label><input id="fy" inputmode="numeric" value="${e(x?.year)}"></div><div><label>Półka (1–3 ściana, 4 regał)</label><input id="fs" value="${e(x?x.shelf:last)}"></div></div>
   <label class="chk" id="fl"><input type="checkbox" id="ff" ${x?.front?'checked':''}> ★ Front półki (widoczna z przodu)</label>
-  <label>Okładka (URL, opcjonalnie)</label><input id="fc" value="${e(x?.cover)}"><button class="g" id="fi">🔍 Znajdź okładkę automatycznie</button>
-  <div class="a2" id="hn" style="margin-top:8px">Miejsce na półce ustawia się samo, alfabetycznie.</div>
+  <label>Okładka (URL, opcjonalnie)</label><input id="fc" value="${e(x?.cover)}"><button class="g" id="fi">🔍 Znajdź okładki i wybierz</button>
+  <div class="a2" id="hn" style="margin-top:8px">Miejsce na półce ustawia się samo, alfabetycznie.</div><div class="pk" id="pk"></div>
   <button id="sv">Zapisz</button><button class="g" id="cl">Anuluj</button>${x?'<button class="d" id="dl">Usuń płytę</button>':''}`);
   const vis=()=>$('#fl').style.display=front($('#fs').value.trim())?'flex':'none';$('#fs').oninput=vis;vis();$('#cl').onclick=close_;
-  $('#fi').onclick=async()=>{const a=$('#fa').value.trim(),t=$('#ft').value.trim();if(!a||!t)return $('#hn').textContent='Wpisz artystę i tytuł.';$('#hn').textContent='Szukam…';
-    try{const u=await findCover(a,t);$('#fc').value=u;$('#hn').textContent=u?'Znaleziono okładkę.':'Nie znaleziono okładki.'}catch(er){$('#hn').textContent='Błąd wyszukiwania.'}};
+  $('#fi').onclick=async()=>{const a=$('#fa').value.trim(),t=$('#ft').value.trim();if(!a||!t)return $('#hn').textContent='Wpisz artystę i tytuł.';$('#hn').textContent='Szukam… (kilka sekund)';$('#pk').innerHTML='';
+    try{const c=await candidates(a,t,false);$('#hn').textContent=c.length?'Dotknij okładki, która pasuje:':'Nie znaleziono. Wklej własny adres okładki wyżej.';
+      $('#pk').innerHTML=c.map(o=>`<div data-u="${e(o.u)}"><img src="${e(th(o.u))}" alt="">${e(o.l)}</div>`).join('');
+      $('#pk').onclick=ev=>{const d=ev.target.closest('[data-u]');if(!d)return;$('#fc').value=d.dataset.u;[...$('#pk').children].forEach(k=>k.classList.toggle('on',k===d))}}catch(er){$('#hn').textContent='Błąd wyszukiwania.'}};
   $('#sv').onclick=async()=>{const d={artist:$('#fa').value.trim(),title:$('#ft').value.trim(),year:$('#fy').value.trim(),shelf:$('#fs').value.trim(),cover:$('#fc').value.trim()};
     d.front=front(d.shelf)&&$('#ff').checked;if(!d.artist||!d.title||!d.shelf)return $('#hn').textContent='Uzupełnij artystę, tytuł i półkę.';
     try{const id=x?x.id:'r'+Date.now().toString(36);
@@ -133,7 +154,7 @@ $('#fab').onclick=()=>form(null);
 function parseCSV(t){const rows=[];let r=[],f='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';rows.push(r);r=[]}else f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows.filter(r=>r.some(x=>x.trim()))}
 function menu(){
   open_(`<div class="big">Menu</div>${owner()?`<label>Import CSV z Discogs</label><input id="is" value="Do przypisania"><input id="if" type="file" accept=".csv,text/csv" style="margin-top:8px">
-  <button class="g" id="cv">🖼 Pobierz brakujące okładki</button><div class="a2" id="st" style="margin-top:8px"></div>`:''}<button class="g" id="cl">Zamknij</button>`);
+  <button class="g" id="cv">🖼 Pobierz brakujące okładki</button><button class="g" id="cr">↻ Ponów dla płyt, których nie znaleziono</button><div class="a2" id="st" style="margin-top:8px"></div>`:''}<button class="g" id="cl">Zamknij</button>`);
   $('#cl').onclick=close_;  if(!owner())return;
   $('#if').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;const st=$('#st');
     try{const rows=parseCSV(await f.text()),h=rows.shift().map(x=>x.trim().toLowerCase()),ia=h.indexOf('artist'),it=h.indexOf('title'),iy=h.indexOf('released'),id=h.indexOf('release_id');
@@ -143,10 +164,11 @@ function menu(){
       for(const r of todo){const did=id>=0?r[id]:'';if(did&&seen.has(did))continue;seen.add(did);
         await col.doc('d'+(did||Date.now().toString(36)+n)).set({artist:r[ia].replace(/\s\(\d+\)$/,'').trim(),title:r[it].trim(),year:iy>=0?(r[iy].match(/\d{4}/)||[''])[0]:'',shelf,did,added:Date.now()});n++;st.textContent=`Zaimportowano ${n} z ${todo.length}…`}
       st.textContent=`Gotowe: dodano ${n}.`}catch(er){st.textContent='Błąd importu: '+er.message}};
-  $('#cv').onclick=async()=>{stop=false;const todo=recs.filter(r=>!r.cover&&!r.cf),st=$('#st');let n=0,f=0;
-    for(const r of todo){if(stop)break;try{const u=await findCover(r.artist,r.title);await col.doc(r.id).update(u?{cover:u}:{cf:true});u?n++:f++}catch(er){}
-      st.textContent=`Okładki: znaleziono ${n}, brak ${f}, zostało ${todo.length-n-f}… (zamknięcie okna przerywa)`;await new Promise(z=>setTimeout(z,1100))}
-    st.textContent=`Koniec: znaleziono ${n}, bez okładki ${f}.`}}
+  const bulk=async retry=>{stop=false;const todo=recs.filter(r=>!r.cover&&(retry||!r.cf)),st=$('#st');let n=0,f=0;
+    for(const r of todo){if(stop)break;try{const c=await candidates(r.artist,r.title,true),u=c[0]&&c[0].s>=80?c[0].u:'';await col.doc(r.id).update(u?{cover:u,cf:false}:{cf:true});u?n++:f++}catch(er){}
+      st.textContent=`Znaleziono ${n}, brak ${f}, zostało ${todo.length-n-f}… (zamknięcie okna przerywa)`}
+    st.textContent=`Koniec: znaleziono ${n}, bez okładki ${f}. Braki wybierz ręcznie w edycji płyty (przytrzymaj).`};
+  $('#cv').onclick=()=>bulk(false);$('#cr').onclick=()=>bulk(true)}
 $('#mn').onclick=menu;
 col.onSnapshot(s=>{recs=s.docs.map(d=>({id:d.id,...d.data()}));ranks();render()},er=>{$('#cnt').textContent='Błąd odczytu: '+er.message});
 </script>
