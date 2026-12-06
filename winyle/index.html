@@ -68,6 +68,13 @@ button.g{background:var(--card);color:var(--tx);border:1px solid var(--ln)}butto
 .r .cv{width:52px;flex:0 0 52px;box-shadow:none;border-radius:4px}.r .ph{font-size:18px}
 .r .rt{flex:1;min-width:0}.r .t{margin-top:0;-webkit-line-clamp:1}.rk{font:600 13px Inter;color:var(--mut)}
 h1{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dh{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.dc{width:84px;flex:0 0 84px;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--card);box-shadow:0 8px 20px #000a}.dc:empty{display:none}.dc img{width:100%;height:100%;object-fit:cover;display:block}
+.dt{flex:1;min-width:0}.dh .big{font-size:20px}
+.sheet .x{width:38px;flex:0 0 38px;height:38px;padding:0;margin:0;align-self:flex-start;background:var(--card);color:var(--tx);border:1px solid var(--ln);border-radius:50%;font-size:22px;line-height:1}
+.sheet{padding-top:14px}.wall{padding:6px 8px}
+.wr{grid-template-columns:96px;padding:2px 0}.wr svg{width:96px}
+@media(max-height:720px){.wr{grid-template-columns:80px}.wr svg{width:80px}}
 </style>
 </head>
 <body>
@@ -139,9 +146,9 @@ function detail(id){const x=recs.find(r=>r.id===id);if(!x)return;
   const n=recs.filter(r=>r.shelf===x.shelf).length,known=['1','2','3','4'].includes(String(x.shelf)),side=String(x.shelf)==='4'?'od lewej':'od przodu';
   const wall=['1','2','3','4'].map(k=>{const on=String(x.shelf)===k;
     return `<div class="wr${on?' on':''}">${SVG(on,k==='4','',k,on?x.rank:0)}</div>`}).join('');
-  open_(`${x.cover?`<div class="bc"><img src="${e(x.cover)}" alt=""></div>`:''}<div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div>
-  ${known?'':'<p class="a2">Ta płyta nie ma jeszcze półki 1–4.</p>'}
-  <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}<button class="g" id="cl">Zamknij</button>`);
+  open_(`<div class="dh"><div class="dc">${x.cover?`<img src="${e(x.cover)}" alt="">`:''}</div><div class="dt"><div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div><button class="x" id="cl" aria-label="Zamknij">×</button></div>
+  ${known?'':'<p class="a2" style="margin:0 0 8px">Ta płyta nie ma jeszcze półki 1–4.</p>'}
+  <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}`);
   $('#cl').onclick=close_;if(owner())$('#ed').onclick=()=>form(x)}
 
 const ok=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(1);i.onerror=()=>r(0);i.src=u});
