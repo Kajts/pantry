@@ -59,13 +59,18 @@ button.g{background:var(--card);color:var(--tx);border:1px solid var(--ln)}butto
 .wr{display:grid;grid-template-columns:1fr 130px 1fr;align-items:center;gap:12px;padding:4px 0;background:none}
 .wr svg{width:130px}.wr.on svg{filter:drop-shadow(0 0 12px #f0a43a88)}
 .pn{font:800 46px Fraunces,Georgia,serif;color:var(--ac);line-height:1;text-shadow:0 0 18px #f0a43a66}
+.wr{grid-template-columns:130px;justify-content:center}
+#lk{padding:8px 10px 8px 2px;cursor:pointer}
+.flt{display:none;gap:8px;margin-top:8px}.flt button{padding:6px 12px;font-size:13px;margin:0}.flt button.on{background:var(--ac);color:#1b1208;border-color:var(--ac)}
+@media (hover:hover) and (pointer:fine){.flt{display:flex}}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><h1>Winyle<span>.</span></h1><button class="g ic" id="mn" aria-label="Menu">⋯</button></div>
+<div class="top"><h1>Winyle<span id="lk">.</span></h1><button class="g ic" id="mn" aria-label="Menu">⋯</button></div>
 <div class="sub" id="cnt">Ładowanie…</div>
 <input id="q" type="search" placeholder="Szukaj: artysta, tytuł, rok…">
+<div class="flt" id="flt"><button class="g" data-f="noshelf">Bez półki</button><button class="g" data-f="nocover">Bez okładki</button></div>
 <div id="list"></div><div class="note" id="note"></div>
 <button class="ic hide" id="fab" style="position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;font-size:30px;box-shadow:0 6px 18px #000a">+</button>
 </main>
@@ -79,7 +84,7 @@ firebase.initializeApp(CFG);
 const col=firebase.firestore().collection('vinyls');
 const $=s=>document.querySelector(s);
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let recs=[],last='1',stop=false;
+let recs=[],last='1',stop=false,flt='';
 const owner=()=>true;
 const front=s=>['1','2','3'].includes(String(s));
 const th=u=>u?u.replace('front-500','front-250'):'';
@@ -91,8 +96,8 @@ function card(x){let h=0;for(const ch of x.title)h=(h*31+ch.charCodeAt(0))%360;
   return `<div class="c" data-id="${e(x.id)}"><div class="cv">${x.cover?`<img loading="lazy" src="${e(th(x.cover))}" alt="">`:`<div class="ph" style="background:hsl(${h} 35% 26%)">${e(x.title.slice(0,2))}</div>`}<span class="bd">#${x.rank}</span>${front(x.shelf)&&x.front?'<span class="st">★</span>':''}</div><div class="t">${e(x.title)}</div><div class="a">${e(x.artist)}${x.year?' · '+e(x.year):''}</div></div>`}
 function render(){
   const q=$('#q').value.trim().toLowerCase();
-  const r=recs.filter(x=>!q||`${x.artist} ${x.title} ${x.year||''}`.toLowerCase().includes(q)).sort(cmp);
-  $('#cnt').textContent=recs.length+' płyt · dotknij: gdzie leży'+(owner()?' · przytrzymaj: edycja':'');
+  const r=recs.filter(x=>!q||`${x.artist} ${x.title} ${x.year||''}`.toLowerCase().includes(q)).filter(x=>!flt||(flt==='noshelf'?!['1','2','3','4'].includes(String(x.shelf)):!x.cover)).sort(cmp);
+  $('#cnt').textContent=recs.length+' płyt';
   let h='',cur=null,open=false;
   for(const x of r){if(x.shelf!==cur){if(open)h+='</div>';cur=x.shelf;open=true;const n=recs.filter(y=>y.shelf===cur).length;h+=`<div class="gh">${isNaN(cur)?e(cur):'Półka '+e(cur)}<small>${n} płyt</small></div><div class="grid">`}h+=card(x)}
   if(open)h+='</div>';$('#list').innerHTML=h;
@@ -110,16 +115,17 @@ $('#q').oninput=render;
 const open_=h=>{$('#sh').innerHTML=h;$('#md').classList.remove('hide')},close_=()=>{stop=true;$('#md').classList.add('hide')};
 $('#md').onclick=ev=>{if(ev.target.id==='md')close_()};
 
-const SVG=(on,cube,img,k)=>{const c=on?'#f0a43a':'#d9cfc0',id='g'+k,op=on?1:.7;
+const SVG=(on,cube,img,k,n)=>{const c=on?'#f0a43a':'#d9cfc0',id='g'+k,op=on?1:.7;
   const defs=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${on?'<stop offset="0" stop-color="#ffc062" stop-opacity=".95"/><stop offset="1" stop-color="#b8620f" stop-opacity=".3"/>':'<stop offset="0" stop-color="#cfc4b4" stop-opacity=".28"/><stop offset="1" stop-color="#cfc4b4" stop-opacity=".07"/>'}</linearGradient><clipPath id="c${k}"><rect x="36" y="10" width="258" height="240" rx="4"/></clipPath></defs>`;
   const body=cube
     ?`<rect x="40" y="24" width="260" height="238" rx="14" fill="url(#${id})"/><rect x="26" y="10" width="288" height="266" rx="22" fill="none" stroke="${c}" stroke-width="14" stroke-opacity="${op}"/>`
     :`<rect x="36" y="10" width="258" height="240" rx="4" fill="url(#${id})"/>${img?`<image href="${e(img)}" x="36" y="10" width="258" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${k})"/><rect x="36" y="10" width="258" height="240" rx="4" fill="url(#${id})" fill-opacity=".45"/>`:''}<path d="M24 252V160h70l8 92M306 252V160h-70l-8 92" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${op}"/><rect x="18" y="250" width="294" height="26" rx="9" fill="${c}" fill-opacity="${op}"/><ellipse cx="165" cy="285" rx="140" ry="4" fill="#000" fill-opacity=".35"/>`;
-  return `<svg viewBox="0 0 340 290">${defs}${body}</svg>`};
+  const fs=n>99?80:n>9?112:140,num=n?`<text x="165" y="${(cube?143:130)+fs*.35}" text-anchor="middle" font-size="${fs}" font-weight="800" font-family="Fraunces,Georgia,serif" fill="#1b1208">${n}</text>`:'';
+  return `<svg viewBox="0 0 340 290">${defs}${body}${num}</svg>`};
 function detail(id){const x=recs.find(r=>r.id===id);if(!x)return;
   const n=recs.filter(r=>r.shelf===x.shelf).length,known=['1','2','3','4'].includes(String(x.shelf)),side=String(x.shelf)==='4'?'od lewej':'od przodu';
   const wall=['1','2','3','4'].map(k=>{const on=String(x.shelf)===k;
-    return `<div class="wr${on?' on':''}"><span></span>${SVG(on,k==='4',on&&x.front&&front(k)?x.cover:'',k)}<b class="pn">${on?x.rank:''}</b></div>`}).join('');
+    return `<div class="wr${on?' on':''}">${SVG(on,k==='4','',k,on?x.rank:0)}</div>`}).join('');
   open_(`${x.cover?`<div class="bc"><img src="${e(x.cover)}" alt=""></div>`:''}<div class="big">${e(x.title)}</div><div class="a2">${e(x.artist)}${x.year?' · '+e(x.year):''}</div>
   ${known?'':'<p class="a2">Ta płyta nie ma jeszcze półki 1–4.</p>'}
   <div class="wall">${wall}</div>${owner()?'<button class="g" id="ed">Edytuj</button>':''}<button class="g" id="cl">Zamknij</button>`);
@@ -174,6 +180,8 @@ function menu(){
     st.textContent=`Koniec: znaleziono ${n}, bez okładki ${f}. Braki wybierz ręcznie w edycji płyty (przytrzymaj).`};
   $('#cv').onclick=()=>bulk(false);$('#cr').onclick=()=>bulk(true)}
 $('#mn').onclick=menu;
+$('#flt').onclick=ev=>{const b=ev.target.closest('[data-f]');if(!b)return;flt=flt===b.dataset.f?'':b.dataset.f;[...$('#flt').children].forEach(k=>k.classList.toggle('on',k.dataset.f===flt));render()};
+$('#lk').onclick=()=>{if(recs.length)detail(recs[Math.floor(Math.random()*recs.length)].id)};
 col.onSnapshot(s=>{recs=s.docs.map(d=>({id:d.id,...d.data()}));ranks();render()},er=>{$('#cnt').textContent='Błąd odczytu: '+er.message});
 </script>
 </body>
